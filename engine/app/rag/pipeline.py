@@ -29,12 +29,14 @@ class RagPipeline:
         llm: LLM,
         *,
         chunk_size: int = 120,
+        min_score: float=0.0,
         overlap: int = 24,
     ) -> None:
         self.store = store
         self.embedder = embedder
         self.llm = llm
         self.chunk_size = chunk_size
+        self.min_score= min_score
         self.overlap = overlap
         self._system_prompts: dict[str, str] = {}
 
@@ -75,10 +77,13 @@ class RagPipeline:
     # -- generation --------------------------------------------------------
     def answer(self, agent_id: str, question: str, top_k: int = 4) -> Answer:
         sources = self.retrieve(agent_id, question, top_k=top_k)
+        relevant=[s for s in sources if s.score>=self.min_score]
+        if not relevant:
+            return Answer(answer="I dont know based on documents",sources=[])
         context = "\n\n".join(
             f"[source {i + 1} | {c.metadata.get('doc_title', 'unknown')}]\n{c.text}"
-            for i, c in enumerate(sources)
+            for i, c in enumerate(relevant)
         )
         system = self._system_prompts.get(agent_id, DEFAULT_SYSTEM_PROMPT)
         user = f"Context:\n{context}\n\nQuestion: {question}"
-        return Answer(answer=self.llm.chat(system, user), sources=sources)
+        return Answer(answer=self.llm.chat(system, user), sources=relevant)

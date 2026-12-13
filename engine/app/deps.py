@@ -50,7 +50,7 @@ def get_pipeline() -> RagPipeline:
             model=os.environ.get("OLLAMA_CHAT_MODEL", "llama3.2"),
         )
 
-    return RagPipeline(store=store, embedder=embedder, llm=llm)
+    return RagPipeline(store=store, embedder=embedder, llm=llm,min_score=float(os.environ.get("RAG_MIN_SCORE","0.0")))
 
 
 def reset_pipeline() -> None:
