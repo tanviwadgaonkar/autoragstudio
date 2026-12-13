@@ -79,7 +79,7 @@ class RagPipeline:
         sources = self.retrieve(agent_id, question, top_k=top_k)
         relevant=[s for s in sources if s.score>=self.min_score]
         if not relevant:
-            return Answer(answer="I dont know based on documents",sources=[])
+            return Answer(answer="I don't know based on the documents",sources=[])
         context = "\n\n".join(
             f"[source {i + 1} | {c.metadata.get('doc_title', 'unknown')}]\n{c.text}"
             for i, c in enumerate(relevant)

@@ -26,13 +26,13 @@ def test_sources_carry_document_metadata(pipeline, agent_id):
     assert meta["doc_title"] == "Cats"
     assert meta["chunk_index"] == 0
     assert "word_count" in meta
-def test_unrelated_questtion_gets_i_dont_know(store,agent_id):
+def test_unrelated_question_gets_i_dont_know(store,agent_id):
     pipe=RagPipeline(store=store,embedder=HashingEmbedder(),llm=EchoLLM(),min_score=0.1)
     pipe.ingest(agent_id,[CAT_DOC,FINANCE_DOC])
     result=pipe.answer(agent_id,"quantum chromodynamics lagrangian",top_k=2)
-    assert result.answer=='I dont know based on documents'
+    assert result.answer=="I don't know based on the documents"
     assert result.sources==[]
-def test_only_relevent_chunks_reach_the_lln(store,agent_id):
+def test_only_relevant_chunks_reach_the_lln(store,agent_id):
     pipe=RagPipeline(store=store,embedder=HashingEmbedder(),llm=EchoLLM(),min_score=0.1)
     pipe.ingest(agent_id,[CAT_DOC,FINANCE_DOC])
     result=pipe.answer(agent_id,"do cat purr and play with yarn",top_k=2)

@@ -63,10 +63,10 @@ Create an agent in the sidebar, paste a document, and ask it a question — the 
 
 ```bash
 cd engine
-pytest -q          # 46 passed
+pytest -q          # 48 passed
 ```
 
-The 22 core tests cover **ingestion** (chunk sizing, overlap, deterministic ids; embedding dimensionality and determinism), **retrieval** (per-agent isolation, ranking, top-k, metadata round-trips), and **API behaviour** (ingest/chat/stats endpoints, 404 on unknown agents, 422 validation, isolation through HTTP). Tests run fully offline in under a second: a deterministic hashing embedder and an echo LLM stand in for Ollama, and Chroma runs in-memory — the same interfaces, no network.
+The 24 core tests cover **ingestion** (chunk sizing, overlap, deterministic ids; embedding dimensionality and determinism), **retrieval** (per-agent isolation, ranking, top-k, metadata round-trips), and **API behaviour** (ingest/chat/stats endpoints, 404 on unknown agents, 422 validation, isolation through HTTP). Tests run fully offline in under a second: a deterministic hashing embedder and an echo LLM stand in for Ollama, and Chroma runs in-memory — the same interfaces, no network.
 
 ## Evaluation
 
@@ -92,13 +92,14 @@ Interactive docs at `http://localhost:8001/docs`.
 **Why a separate `/query` endpoint?** Most RAG failures are retrieval failures. `/query` shows exactly which chunks matched and at what score *before* any model touches them, which turns "the answer is wrong" into "chunk 3 outranked chunk 1, and here's why".
 
 **Why offline test doubles?** CI should not depend on a 4 GB model download. The hashing embedder is deterministic bag-of-words — crude, but word overlap still produces meaningful cosine ordering, which is exactly enough to test the pipeline's plumbing end to end.
+**What if nothing matches?** Chunks scoring below `RAG_MIN_SCORE` are dropped as irrelevant. If none are left, the engine answers "I don't know based on the documents." without calling the LLM. The default of `0.0` only drops negative scores, so set it from measured scores for your embedding model.
 
-**Environment variables** (engine): `RAG_EMBEDDER` = `ollama` | `hash` · `RAG_LLM` = `ollama` | `echo` · `RAG_CHROMA` = `persistent` | `ephemeral` · `RAG_CHROMA_DIR` · `OLLAMA_URL` · `OLLAMA_EMBED_MODEL` · `OLLAMA_CHAT_MODEL`. Studio: `ENGINE_URL`, `DJANGO_SECRET_KEY`, `DJANGO_DEBUG`.
+**Environment variables** (engine): `RAG_EMBEDDER` = `ollama` | `hash` · `RAG_LLM` = `ollama` | `echo` · `RAG_CHROMA` = `persistent` | `ephemeral` · `RAG_CHROMA_DIR` · `OLLAMA_URL` · `OLLAMA_EMBED_MODEL` · `OLLAMA_CHAT_MODEL`· `RAG_MIN_SCORE` (default `0.0`). Studio: `ENGINE_URL`, `DJANGO_SECRET_KEY`, `DJANGO_DEBUG`.
 
 ## Project structure
 
 ```
-engine/    FastAPI service + the RAG core (app/rag: chunker, embeddings, store, llm, pipeline) + 22 tests
+engine/    FastAPI service + the RAG core (app/rag: chunker, embeddings, store, llm, pipeline) + 48 tests
 studio/    Django backend: agent registry, document store, admin, JSON API
 frontend/  React (Vite) UI: agent sidebar, document ingest, chat with sources
 ```
